@@ -1,0 +1,5 @@
+# The same line endings on every computer; Windows command files need their own.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.jpg binary
+*.ttf binary

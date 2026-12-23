@@ -1,0 +1,736 @@
+/*
+ * Everything that moves, in one place. The idea is always the same: this is how a gift gets
+ * wrapped. Paper is printed and unrolled, string is drawn tight, tags swing, ribbons are pulled
+ * along and tied, lids lift, checks are stamped.
+ *
+ * Rules: words and controls are readable without any of it, nothing loops for ever, movement uses
+ * transform wherever it can, and with "reduce motion" on none of it plays (end of this file).
+ */
+
+:root {
+  /* Arrives a little too far, then settles. */
+  --ease-settle: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Pulls away slowly, stops softly. */
+  --ease-pull: cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+/* ------------------------------ change the paper ------------------------------ */
+
+/* The three samples in the header button: held close, spread on hover and while the panel is open. */
+.paper-fan :is(.paper-fan-left, .paper-fan-right) {
+  transform-origin: 16px 27px;
+  transition: transform 320ms var(--ease-settle);
+}
+
+.paper-fan-left {
+  transform: rotate(-26deg);
+}
+
+.paper-fan-right {
+  transform: rotate(26deg);
+}
+
+.paper-fan:is(:hover, :focus-visible) .paper-fan-left,
+.paper-fan:has(+ :popover-open) .paper-fan-left {
+  transform: rotate(-44deg);
+}
+
+.paper-fan:is(:hover, :focus-visible) .paper-fan-right,
+.paper-fan:has(+ :popover-open) .paper-fan-right {
+  transform: rotate(44deg);
+}
+
+/* The panel hangs under the header, at the right edge of the page's content. */
+.paper-picker {
+  --focus-ring: var(--gifter-accent);
+  position: absolute;
+  inset-block: 4.6rem auto;
+  inset-inline: auto max(1rem, calc((100vw - 72rem) / 2 + 1.5rem));
+  width: min(21rem, calc(100vw - 2rem));
+  opacity: 0;
+  transform: translateY(-0.6rem) scale(0.97);
+  transform-origin: top right;
+  transition:
+    opacity 180ms ease,
+    transform 260ms var(--ease-settle),
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+}
+
+.paper-picker:popover-open {
+  opacity: 1;
+  transform: none;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-0.6rem) scale(0.97);
+  }
+}
+
+/* A browser too old for popovers would leave the closed panel lying over the page, unseen. */
+@supports not selector(:popover-open) {
+  .paper-fan,
+  .paper-picker {
+    display: none;
+  }
+}
+
+/*
+ * Picking a look: the new page unrolls from the top, behind a roll of its own paper
+ * (lib/unroll.ts starts the view transition and adds the roll).
+ */
+.paper-roll {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 90;
+  height: 4.5rem;
+  pointer-events: none;
+  view-transition-name: paper-roll;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--gifter-paper) 78%, black),
+    var(--gifter-paper) 22%,
+    color-mix(in srgb, var(--gifter-paper) 72%, var(--gifter-foil)) 46%,
+    var(--gifter-paper) 68%,
+    color-mix(in srgb, var(--gifter-paper) 62%, black)
+  );
+  box-shadow: 0 1.4rem 1.8rem -0.6rem color-mix(in srgb, var(--wrap-dark) 55%, transparent);
+  /* The real element is gone just before the transition ends, so it never shows by itself. */
+  animation: roll-gone 1000ms step-end forwards;
+}
+
+@keyframes roll-gone {
+  to {
+    visibility: hidden;
+  }
+}
+
+html[data-unroll]::view-transition-old(root),
+html[data-unroll]::view-transition-new(paper-roll) {
+  animation: none;
+}
+
+html[data-unroll]::view-transition-new(root) {
+  animation: unroll-page 1050ms var(--ease-pull) both;
+  mix-blend-mode: normal;
+}
+
+html[data-unroll]::view-transition-group(paper-roll) {
+  animation: unroll-roll 1050ms var(--ease-pull) both;
+}
+
+@keyframes unroll-page {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 -5rem 0);
+  }
+}
+
+@keyframes unroll-roll {
+  from {
+    transform: translateY(-2.25rem);
+  }
+  to {
+    transform: translateY(calc(100lvh + 5rem - 2.25rem));
+  }
+}
+
+/* A check mark is pressed on like a rubber stamp. */
+.stamped,
+.btn > [data-icon="check"] {
+  animation: stamp 260ms cubic-bezier(0.3, 0, 0.3, 1) backwards;
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2) rotate(-20deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.88);
+  }
+}
+
+/* --------------------------- hover: ribbons and arrows -------------------------- */
+
+/* Links in the header get a length of ribbon pulled under them. */
+.ribbon-link {
+  position: relative;
+}
+
+.ribbon-link::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.75rem 0.3rem;
+  height: 0.34rem;
+  background: var(--gifter-stamp);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.32rem) 50%, 100% 100%, 0 100%);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 340ms var(--ease-pull);
+}
+
+.ribbon-link:is(:hover, :focus-visible, [aria-current])::after {
+  transform: none;
+}
+
+/* The icon in a button or arrow link leans the way it points. */
+.btn > svg {
+  transition: transform 260ms var(--ease-settle);
+}
+
+.btn:hover > [data-icon="arrowRight"]:not(.rotate-90) {
+  transform: translateX(0.25rem);
+}
+
+.btn:hover > [data-icon="arrowRight"].rotate-90 {
+  translate: 0 0.2rem;
+}
+
+.btn:hover > [data-icon="arrowLeft"] {
+  transform: translateX(-0.25rem);
+}
+
+.btn:hover > [data-icon="external"] {
+  transform: translate(0.12rem, -0.12rem);
+}
+
+.btn:hover > [data-icon="refresh"] {
+  transform: rotate(180deg);
+}
+
+/* Light runs once over the main button on a paper band, like over foil. */
+.glint {
+  position: relative;
+  overflow: clip;
+}
+
+.glint::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--gifter-stamp-strong) 70%, white), transparent);
+  opacity: 0.8;
+  transform: translateX(-140%) skewX(-16deg);
+}
+
+/* The lid of a flat gift box: lifts on hover, and scraps of paper jump out. */
+.box-lid {
+  transform-box: fill-box;
+  transform-origin: 5% 100%;
+  transition: transform 420ms var(--ease-settle);
+}
+
+.box-scrap {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 460ms var(--ease-settle);
+}
+
+.lift-lid:hover .box-lid {
+  transform: translateY(-13px) rotate(-7deg);
+}
+
+.lift-lid:hover .box-scrap:nth-of-type(2) {
+  transform: translate(56px, -58px) rotate(-38deg);
+}
+
+.lift-lid:hover .box-scrap:nth-of-type(3) {
+  transform: translate(48px, -14px) rotate(24deg);
+}
+
+.lift-lid:hover .box-scrap:nth-of-type(4) {
+  transform: translate(44px, -38px) rotate(70deg);
+}
+
+/* The corner of a paper sample folds over: the page shows behind it, the white back in front. */
+.peel {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 3rem;
+  height: 3rem;
+  border-bottom-left-radius: 0.5rem;
+  background: linear-gradient(
+    to bottom left,
+    var(--gifter-background) 49.5%,
+    color-mix(in srgb, var(--wrap-dark) 32%, var(--wrap-pale)) 50%,
+    var(--wrap-pale) 66%,
+    var(--wrap-tint)
+  );
+  box-shadow: -0.2rem 0.25rem 0.6rem -0.1rem color-mix(in srgb, var(--wrap-dark) 55%, transparent);
+  transform: scale(0);
+  transform-origin: top right;
+  transition: transform 340ms var(--ease-settle);
+}
+
+.group:is(:hover, :focus-visible) > .peel {
+  transform: none;
+}
+
+/* The round labels on a gift edit roll up one after another. */
+.edit-disc {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 420ms var(--ease-settle) calc(var(--i, 0) * 60ms);
+}
+
+.group:hover .edit-disc {
+  transform: translateY(-7px) rotate(-10deg);
+}
+
+/* Answers to common questions unroll (browsers that can animate to "auto"; others just open). */
+@supports (interpolate-size: allow-keywords) {
+  .faq {
+    interpolate-size: allow-keywords;
+  }
+
+  .faq details::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    transition:
+      block-size 340ms var(--ease-pull),
+      content-visibility 340ms allow-discrete;
+  }
+
+  .faq details[open]::details-content {
+    block-size: auto;
+  }
+}
+
+/* Dialogs open like a folded card. */
+dialog[open] {
+  opacity: 1;
+  transform: none;
+  transform-origin: 50% 0;
+  transition:
+    opacity 200ms ease,
+    transform 380ms var(--ease-settle);
+
+  @starting-style {
+    opacity: 0;
+    transform: perspective(60rem) translateY(-1rem) rotateX(-22deg) scale(0.97);
+  }
+}
+
+/* On phones they are sheets at the bottom of the screen and slide up instead. */
+@media (width < 40rem) {
+  dialog[open] {
+    transition-timing-function: ease, var(--ease-pull);
+
+    @starting-style {
+      transform: translateY(40%);
+    }
+  }
+}
+
+dialog[open]::backdrop {
+  opacity: 1;
+  transition: opacity 240ms ease;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+/* The cover over freshly printed paper (see below); without motion it is never there. */
+.paper-cover {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ------------------------------- opening a page ------------------------------ */
+
+  /*
+   * The paper is printed from left to right: the pattern is there from the start, and a cover in
+   * the plain paper color, with a sheen at its edge, slides off it.
+   */
+  .paper-cover {
+    display: block;
+    position: absolute;
+    inset: 0 -14rem 0 0;
+    z-index: -10;
+    pointer-events: none;
+    background: linear-gradient(
+      100deg,
+      transparent,
+      color-mix(in srgb, var(--gifter-foil) 20%, var(--gifter-paper)) 6rem,
+      var(--gifter-paper) 14rem
+    );
+    /* The pattern fades in under the header, so the cover and its sheen do too. */
+    mask-image: linear-gradient(to bottom, transparent, black 9rem);
+    transform: translateX(100%);
+    animation: print-paper 1500ms var(--ease-pull) backwards;
+  }
+
+  /* The first frame has no pattern yet (globals.css), so the printing starts right after it. */
+  html[data-frame="first"] .paper-cover {
+    display: none;
+  }
+
+  @keyframes print-paper {
+    from {
+      transform: translateX(-14rem);
+    }
+  }
+
+  /* The string is drawn from the gift to the tag… */
+  .string-drawn path {
+    stroke-dasharray: 1 1.1;
+    animation: draw-string 760ms 380ms var(--ease-pull) backwards;
+  }
+
+  @keyframes draw-string {
+    from {
+      stroke-dashoffset: 1.05;
+    }
+  }
+
+  /* …and the tag with the first question swings on it until it hangs still. */
+  .tag-hang {
+    --swing: 0.95deg;
+    transform-origin: calc(100% - 3.4rem) 2.2rem;
+    animation: tag-hang 1700ms 120ms ease-in-out backwards;
+  }
+
+  @media (width >= 64rem) {
+    .tag-hang {
+      --swing: 0.62deg;
+      transform-origin: calc(50% + 30.6rem) 2.9rem;
+    }
+  }
+
+  @keyframes tag-hang {
+    from {
+      transform: rotate(var(--swing));
+    }
+    30% {
+      transform: rotate(calc(var(--swing) * -0.7));
+    }
+    55% {
+      transform: rotate(calc(var(--swing) * 0.4));
+    }
+    78% {
+      transform: rotate(calc(var(--swing) * -0.16));
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  /* A flat gift box is set down: it falls, gives a little, and stands. */
+  .set-down {
+    transform-origin: 50% 94%;
+    animation: set-down 860ms calc(var(--i, 0) * 150ms) backwards;
+  }
+
+  @keyframes set-down {
+    from {
+      opacity: 0;
+      transform: translateY(-46%) rotate(-5deg);
+      animation-timing-function: cubic-bezier(0.55, 0, 1, 0.7);
+    }
+    16% {
+      opacity: 1;
+    }
+    42% {
+      transform: translateY(0) scale(1.07, 0.88);
+      animation-timing-function: ease-out;
+    }
+    62% {
+      transform: translateY(-6%) scale(0.98, 1.03);
+      animation-timing-function: ease-in;
+    }
+    80% {
+      transform: translateY(0) scale(1.03, 0.96);
+      animation-timing-function: ease-out;
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  /* Points as ribbon (How it works). Timed, not tied to scrolling: their length is a number. */
+  .pulled {
+    transform-origin: left;
+    animation: pull-out 900ms calc(350ms + var(--i, 0) * 110ms) var(--ease-pull) backwards;
+  }
+
+  @keyframes pull-out {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  .glint::after {
+    animation: glint 1100ms 1500ms ease-in-out;
+  }
+
+  .glint:hover::after {
+    animation: glint-again 800ms ease-in-out;
+  }
+
+  @keyframes glint {
+    to {
+      transform: translateX(330%) skewX(-16deg);
+    }
+  }
+
+  /* The same again under another name, or hovering would not start it a second time. */
+  @keyframes glint-again {
+    to {
+      transform: translateX(330%) skewX(-16deg);
+    }
+  }
+
+  /* ----------------------------- quiz, results, notes --------------------------- */
+
+  /* The answers of a new question are dealt onto the table, one after another. */
+  .deal fieldset > div > * {
+    animation: deal 380ms var(--ease-settle) backwards;
+    animation-delay: calc(sibling-index() * 26ms);
+  }
+
+  @keyframes deal {
+    from {
+      transform: translate(1.5rem, 1.1rem) rotate(2.5deg);
+    }
+  }
+
+  /* "Why it fits" on the Best Match: ticked off in turn, once the card is out of the box. */
+  .ticks > li > svg {
+    animation: stamp 280ms calc(450ms + var(--i) * 130ms) cubic-bezier(0.3, 0, 0.3, 1) backwards;
+  }
+
+  [data-reveal="closed"] .ticks > li > svg {
+    animation: none;
+  }
+
+  /* The drawing on the Best Match draws itself at the same moment. */
+  [data-reveal]:not([data-reveal="closed"]) .draws-best .item-lines :is(path, rect, circle, ellipse):not([stroke-dasharray]) {
+    /* Longer than any line in components/art/kinds.tsx, and starting a little before the line so its
+       round end does not show as a dot. */
+    stroke-dasharray: 190 220;
+    animation: draw-item 1300ms 200ms var(--ease-pull) backwards;
+  }
+
+  @keyframes draw-item {
+    from {
+      stroke-dashoffset: 200;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  /* A short message drops in on its string and swings once. */
+  .toast-tag {
+    transform-origin: 50% -2rem;
+    animation: toast-tag 560ms ease-out;
+  }
+
+  @keyframes toast-tag {
+    from {
+      opacity: 0;
+      transform: translateY(-1.4rem) rotate(-5deg);
+    }
+    40% {
+      opacity: 1;
+      transform: translateY(0) rotate(3deg);
+    }
+    72% {
+      transform: rotate(-1.4deg);
+    }
+  }
+
+  /* Waiting for the ideas: the box can hardly stay closed (only while the page loads). */
+  .rattles {
+    transform-origin: 50% 92%;
+    animation: rattles 1100ms ease-in-out infinite;
+  }
+
+  @keyframes rattles {
+    12% {
+      transform: translateY(-5%) rotate(-4deg);
+    }
+    26% {
+      transform: rotate(4deg) scale(1.03, 0.97);
+    }
+    40% {
+      transform: translateY(-3%) rotate(-3deg);
+    }
+    54% {
+      transform: rotate(1.5deg);
+    }
+    66%,
+    100% {
+      transform: none;
+    }
+  }
+
+  /* -------------------------------- scrolling by ------------------------------- */
+
+  /* Tied to the scroll position, in browsers that can do it; in others everything is simply there. */
+  @supports (animation-timeline: view()) {
+    /* One ribbon is pulled along behind the three steps and tied in a bow after the last one. */
+    .steps {
+      view-timeline: --steps block;
+    }
+
+    .ribbon-across {
+      animation: pull-across linear both;
+      animation-timeline: --steps;
+      animation-range: entry 70% contain 40%;
+    }
+
+    .ribbon-down {
+      animation: pull-down linear both;
+      animation-timeline: view();
+      animation-range: entry 40% cover 38%;
+    }
+
+    .ribbon-bow {
+      animation: tie-bow linear both;
+      animation-timeline: view();
+      animation-range: entry 100% cover 37%;
+    }
+
+    @media (width >= 40rem) {
+      .ribbon-bow {
+        animation-timeline: --steps;
+        animation-range: contain 38% contain 52%;
+      }
+    }
+
+    @keyframes pull-across {
+      from {
+        clip-path: inset(0 100% 0 0);
+      }
+      to {
+        clip-path: inset(0);
+      }
+    }
+
+    @keyframes pull-down {
+      from {
+        clip-path: inset(0 0 100% 0);
+      }
+      to {
+        clip-path: inset(0);
+      }
+    }
+
+    @keyframes tie-bow {
+      from {
+        transform: scale(0) rotate(-40deg);
+      }
+      70% {
+        transform: scale(1.14) rotate(5deg);
+      }
+      to {
+        transform: none;
+      }
+    }
+
+    /* The small icons beside a list are drawn as they come up. */
+    .draws {
+      view-timeline: --draws block;
+    }
+
+    .draws svg :is(path, rect, circle) {
+      stroke-dasharray: 72 90;
+      animation: draw-icon linear both;
+      animation-timeline: --draws;
+      animation-range: entry 60% cover 42%;
+    }
+
+    @keyframes draw-icon {
+      from {
+        stroke-dashoffset: 78;
+      }
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    /* The item on a gift card is drawn while the card comes up from below. */
+    .draws-item {
+      view-timeline: --item block;
+    }
+
+    :not([data-gliding]) > .draws-item .item-lines :is(path, rect, circle, ellipse):not([stroke-dasharray]) {
+      stroke-dasharray: 190 220;
+      animation: draw-item linear both;
+      animation-timeline: --item;
+      animation-range: entry 8% entry 50%;
+    }
+
+    /* The paper at the end of the page slides a little under its text. */
+    .paper-drift {
+      animation: paper-drift linear both;
+      animation-timeline: view();
+    }
+
+    @keyframes paper-drift {
+      from {
+        transform: translateY(-9%) scale(1.2);
+      }
+      to {
+        transform: translateY(9%) scale(1.2);
+      }
+    }
+  }
+}
+
+/*
+ * Right-to-left languages: ribbons are pulled from the right, arrows point and lean to the left, and
+ * the tag hangs from its other corner. (The drawings are mirrored where they are placed.)
+ */
+[dir="rtl"] {
+  .ribbon-link::after,
+  .pulled {
+    transform-origin: right;
+  }
+
+  .ribbon-link::after {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0.32rem 50%);
+  }
+
+  :is([data-icon="arrowRight"], [data-icon="arrowLeft"]):not(.rotate-90) {
+    scale: -1 1;
+  }
+
+  .paper-picker {
+    transform-origin: top left;
+  }
+
+  .tag-hang {
+    transform-origin: 3.4rem 2.2rem;
+
+    @media (width >= 64rem) {
+      transform-origin: calc(50% - 30.6rem) 2.9rem;
+    }
+  }
+}
+
+/*
+ * Reduced motion: globals.css already ends every animation and transition at once, and nothing in
+ * the block above applies. What is left are hover states that would jump; they stay still instead.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .peel {
+    display: none;
+  }
+
+  /* The repeated parts only make these rules as strong as the ones they undo. */
+  .lift-lid:hover :is(.box-lid, .box-scrap):nth-of-type(n),
+  .group:hover .edit-disc,
+  .btn:hover > svg[data-icon][data-icon] {
+    transform: none;
+    translate: none;
+  }
+}

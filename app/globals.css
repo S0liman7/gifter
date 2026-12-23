@@ -1,0 +1,275 @@
+@import "tailwindcss";
+@import "./motion.css";
+
+/*
+ * Colors come from config/site.ts: the root layout prints every look as --gifter-* variables
+ * (lib/look.ts), and Tailwind's theme points at those variables. Change a color there, and
+ * every bg-*, text-* and border-* class follows.
+ */
+@theme inline {
+  --color-canvas: var(--gifter-background);
+  --color-surface: var(--gifter-surface);
+  --color-panel: var(--gifter-panel);
+  --color-ink: var(--gifter-ink);
+  --color-ink-soft: var(--gifter-ink-soft);
+  --color-heading: var(--gifter-heading);
+  --color-line: var(--gifter-line);
+  --color-line-strong: var(--gifter-line-strong);
+  --color-primary: var(--gifter-primary);
+  --color-primary-strong: var(--gifter-primary-strong);
+  --color-on-primary: var(--gifter-on-primary);
+  --color-primary-soft: var(--gifter-primary-soft);
+  --color-accent: var(--gifter-accent);
+  --color-badge: var(--gifter-badge);
+  --color-on-badge: var(--gifter-on-badge);
+  --color-paper: var(--gifter-paper);
+  --color-paper-motif: var(--gifter-paper-motif);
+  --color-on-paper: var(--gifter-on-paper);
+  --color-foil: var(--gifter-foil);
+  --color-stamp: var(--gifter-stamp);
+  --color-stamp-strong: var(--gifter-stamp-strong);
+  --color-error: var(--gifter-error);
+
+  --font-display: var(--font-face-display), ui-serif, Georgia, serif;
+  --font-sans: var(--font-face-body), ui-sans-serif, system-ui, sans-serif;
+
+  /* Shadows are tinted with the look's darkest color, never plain black (see also label-shadow). */
+  --shadow-float: 0 14px 34px -14px color-mix(in srgb, var(--wrap-dark) 65%, transparent);
+}
+
+/*
+ * Printed-label corners. Browsers that know corner-shape cut the corners inward, like an old gift
+ * label; the others show plain rounded corners of the same size.
+ */
+@utility label-sm {
+  border-radius: 0.6rem;
+  corner-shape: scoop;
+}
+
+@utility label-md {
+  border-radius: 0.9rem;
+  corner-shape: scoop;
+}
+
+@utility label-lg {
+  border-radius: 1.5rem;
+  corner-shape: scoop;
+}
+
+/*
+ * The very first frame of a visit shows plain round corners and unprinted paper, so the words
+ * appear sooner on slow phones. Both arrive with the next frame (firstFrameScript in lib/look.ts).
+ */
+html[data-frame="first"] {
+  & .label-sm,
+  & .label-md,
+  & .label-lg,
+  & .label-sheet {
+    corner-shape: round;
+  }
+
+  & .paper-sheet {
+    visibility: hidden;
+  }
+}
+
+/* The lit spot a gift box stands in. */
+@utility lit {
+  background-image: radial-gradient(closest-side, var(--gifter-glow), transparent);
+}
+
+/*
+ * The wide soft shadow under a large label. It hangs on a plain box tucked behind the label,
+ * clear of the corner cuts: blurring a shape with cut-in corners is slow on phones, and at this
+ * softness the two look the same. The label must not be a stacking context of its own.
+ */
+@utility label-shadow {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 1.5rem;
+    z-index: -1;
+    box-shadow: 0 26px 60px -4px color-mix(in srgb, var(--wrap-dark) 60%, transparent);
+    pointer-events: none;
+  }
+}
+
+/* Bottom sheet on phones, a full label on larger screens. */
+@utility label-sheet {
+  border-radius: 1.5rem 1.5rem 0 0;
+  corner-shape: scoop;
+
+  @media (width >= 40rem) {
+    border-radius: 1.5rem;
+  }
+}
+
+/* A label made of ribbon: straight where its text starts, cut where it stops. */
+@utility ribbon-end {
+  --cut: 0.7rem;
+  padding-inline-end: 1.6rem;
+  @apply swallowtail;
+}
+
+/* A ribbon's end: cut like a swallow's tail, on the side where the ribbon stops. */
+@utility swallowtail {
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut, 0.5rem)) 50%, 100% 100%, 0 100%);
+
+  [dir="rtl"] & {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--cut, 0.5rem) 50%);
+  }
+}
+
+/* A band of wrapping paper: header, hero, closing band and footer. */
+@utility paper-band {
+  background: var(--gifter-paper);
+  color: var(--gifter-on-paper);
+  --focus-ring: var(--gifter-foil);
+
+  & h1,
+  & h2 {
+    color: var(--gifter-foil);
+  }
+}
+
+@layer base {
+  html {
+    /* The body face has small letters for its size, so everything is set a little larger. */
+    font-size: 106.25%;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    /* The display face has one weight: never fake a bold one. */
+    font-synthesis: none;
+    /* The browser's own parts wear the look too. */
+    scrollbar-color: var(--gifter-line-strong) var(--gifter-background);
+    accent-color: var(--gifter-primary);
+    caret-color: var(--gifter-primary);
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    color: var(--gifter-heading);
+    text-wrap: balance;
+  }
+
+  h3 {
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus-ring, var(--gifter-accent));
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background: var(--gifter-badge);
+    color: var(--gifter-on-badge);
+  }
+
+  dialog::backdrop {
+    background: color-mix(in srgb, var(--wrap-dark) 62%, transparent);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    border-radius: 0.6rem;
+    background: var(--gifter-surface);
+    color: var(--gifter-primary);
+    padding: 0.75rem 1.25rem;
+    font-weight: 600;
+    transition: top 150ms ease;
+  }
+
+  .skip-link:focus {
+    top: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Sections far below the fold: the browser skips their layout and paint until they come near
+ * the screen, which keeps the first paint fast on slow phones. They stay in the accessibility
+ * tree and in find-in-page; the reserved size keeps the scrollbar steady.
+ */
+@utility below-fold {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 36rem;
+}
+
+/*
+ * The flat SVG gift box shows from the first paint. Once the 3D box has drawn its first frame
+ * (html[data-box3d="ready"]) the SVG fades out; it comes back if 3D is turned off or lost.
+ */
+.box-fallback {
+  transition: opacity 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+html[data-box3d="ready"] .box-fallback {
+  opacity: 0;
+}
+
+/* Light 3D tilt on gift cards (mouse only; see useCardTilt). */
+.card-tilt {
+  transform: perspective(var(--tilt-p, 900px)) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  /* Springs back with a small overshoot when the mouse leaves. */
+  transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.card-tilt[data-tilting] {
+  transition-duration: 120ms;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-tilt {
+    transform: none !important;
+  }
+}
+
+/* The badge on the corner box pops when a saved gift lands. */
+@keyframes dock-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.35);
+  }
+  70% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.dock-pop {
+  animation: dock-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
